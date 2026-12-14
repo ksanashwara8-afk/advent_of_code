@@ -9,13 +9,18 @@ const findPaths = (wire) => {
     let y = 0;
 
     for (const i of wire) {
-        if (i[0] === "R" || i[0] === "L") {
-            x += directionX[i[0]] * Number(i.slice(1));
+        const direction = i[0];
+        const distance = Number(i.slice(1));
+
+        for (let i = 0; i < distance; i++) {
+            if (directionX[direction]) {
+                x += directionX[direction];
+            }
+            if (directionY[direction]) {
+                y += directionY[direction];
+            }
+            path.push([x, y]);
         }
-        if (i[0] === "U" || i[0] === "D") {
-            y += directionY[i[0]] * Number(i.slice(1));
-        }
-        path.push([x, y]);
     }
     return path;
 };
@@ -23,11 +28,11 @@ const findPaths = (wire) => {
 const findIntersection = (pathWire1, pathWire2) => {
     const intersection = [];
 
-    for (const i of pathWire1) {
-        for (const j of pathWire2) {
-            if (i[0] === j[0] && i[1] === j[1]) {
-                intersection.push(i);
-            }
+    for (const [x, y] of pathWire1) {
+        const found = pathWire2.some(([a, b]) => x === a && y === b);
+
+        if (found) {
+            intersection.push([x, y]);
         }
     }
 
@@ -42,17 +47,20 @@ const findClosest = ([...wire1], [...wire2]) => {
     const distance = [];
 
     for (const i of intersection) {
-        distance.push(i[0] + i[1]);
+        const x = Math.abs(i[0]);
+        const y = Math.abs(i[1]);
+        distance.push(x + y);
     }
-    return Math.min(distance);
+
+    return Math.min(...distance);
 };
 
 const main = () => {
     const a = ["R75", "D30", "R83", "U83", "L12", "D49", "R71", "U7", "L72"];
     const b = ["U62", "R66", "U55", "R34", "D71", "R55", "D58", "R83"];
+    // console.log(findClosest(a, b));
 
-    // console.log(findClosest(input.wire1, input.wire2));
-    console.log(findClosest(a, b));
+    console.log(findClosest(input.wire1, input.wire2));
 };
 
 main();
