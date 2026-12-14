@@ -23,12 +23,10 @@ const execute = (machine) => {
         : operation.halt(machine);
 };
 
-const interpret = (inputProgram) => {
+const interpret = ([...inputProgram]) => {
     if (inputProgram.length === 0) {
         return [];
     }
-    inputProgram[1] = 12;
-    inputProgram[2] = 2;
 
     let threshold = 1000;
 
@@ -42,11 +40,18 @@ const interpret = (inputProgram) => {
         machine = execute(machine);
         threshold--;
     }
-    return machine.memory;
+    return machine;
 };
 
 const main = (program) => {
-    console.log(interpret(program));
+    for (let i = 0; i < 100; i++) {
+        for (let j = 0; j < 100; j++) {
+            program[1] = i;
+            program[2] = j;
+            machine = interpret(program);
+            if (machine.memory[0] === 19690720) console.log(machine.memory);
+        }
+    }
 };
 
 main(input);
