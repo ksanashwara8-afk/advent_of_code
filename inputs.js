@@ -631,9 +631,12 @@ const wire2 = [
     "R638",
 ];
 
+const range = [387638, 919123];
+
 module.exports = {
     modules,
     program,
     wire1,
     wire2,
+    range,
 };

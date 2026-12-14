@@ -1,17 +1,51 @@
 const input = require("./inputs");
-const operation = require("./day2_operations");
+
+const areOperandsValid = (length, ...addresses) => {
+    for (const address of addresses) {
+        if (address < 0 || address >= length) {
+            return false;
+        }
+    }
+    return true;
+};
+
+const halt = (machine) => ({ ...machine, isHalted: true });
+
+const add = (machine) => {
+    const { memory, ip } = machine;
+    const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
+
+    if (!areOperandsValid(memory.length, op1, op2, result)) {
+        return halt(machine);
+    }
+
+    memory[result] = memory[op1] + memory[op2];
+    return { ...machine, ip: ip + 4 };
+};
+
+const mul = (machine) => {
+    const { memory, ip } = machine;
+    const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
+
+    if (!areOperandsValid(memory.length, op1, op2, result)) {
+        return halt(machine);
+    }
+
+    memory[result] = memory[op1] * memory[op2];
+    return { ...machine, ip: ip + 4 };
+};
 
 const execute = (machine) => {
     const instructions = {
-        1: operation.add,
-        2: operation.mul,
-        99: operation.halt,
+        1: add,
+        2: mul,
+        99: halt,
     };
     const currentInstruction = machine.memory[machine.ip];
 
     return currentInstruction in instructions
         ? instructions[currentInstruction](machine)
-        : operation.halt(machine);
+        : halt(machine);
 };
 
 const interpret = ([...inputProgram]) => {
