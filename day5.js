@@ -1,10 +1,8 @@
 const input = require("./inputs");
 
-const areOperandsValid = (length, ...addresses) => {
-    for (const address of addresses) {
-        if (address < 0 || address >= length) {
-            return false;
-        }
+const isOperandValid = (length, address) => {
+    if (address < 0 || address >= length) {
+        return false;
     }
     return true;
 };
@@ -25,7 +23,11 @@ const add = (machine, op1Mode, op2Mode) => {
 
     const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
 
-    if (!areOperandsValid(memory.length, op1, op2, result)) {
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2)) ||
+        !isOperandValid(memory.length, result)
+    ) {
         return halt(machine);
     }
     const first = findvalues(memory, op1Mode, op1);
@@ -40,7 +42,11 @@ const mul = (machine, op1Mode, op2Mode) => {
     const { memory, ip } = machine;
     const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
 
-    if (!areOperandsValid(memory.length, op1, op2, result)) {
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2)) ||
+        !isOperandValid(memory.length, result)
+    ) {
         return halt(machine);
     }
     const first = findvalues(memory, op1Mode, op1);
@@ -51,13 +57,14 @@ const mul = (machine, op1Mode, op2Mode) => {
     return { ...machine, ip: ip + 4 };
 };
 
-const input3 = (machine, op1Mode, inputValue) => {
+const input3 = (machine, inputValue) => {
     const { memory, ip } = machine;
     const op1 = memory[ip + 1];
 
-    const first = findvalues(memory, op1Mode, op1);
-
-    memory[first] = inputValue;
+    if (!isOperandValid(memory.length, op1)) {
+        return halt(machine);
+    }
+    memory[op1] = inputValue;
 
     return { ...machine, ip: ip + 2 };
 };
@@ -73,21 +80,24 @@ const output = (machine, op1Mode) => {
 };
 
 const execute = (machine, inputValue) => {
-    const op1Mode = machine.memory[machine.ip] % 1000;
-    const op2Mode = machine.memory[machine.ip] % 1000;
+    const currentInstruction = machine.memory[machine.ip] % 100;
+
+    const [op3Mode, op2Mode, op1Mode] = String(machine.memory[machine.ip])
+        .padStart(5, "0")
+        .slice(0, 3)
+        .split("")
+        .map(Number);
 
     const instructions = {
-        1: add(machine, op1Mode, op2Mode),
-        2: mul(machine, op1Mode, op2Mode),
-        3: input3(machine, op1Mode, inputValue),
-        4: output(machine, op1Mode),
-        99: halt(machine),
+        1: () => add(machine, op1Mode, op2Mode),
+        2: () => mul(machine, op1Mode, op2Mode),
+        3: () => input3(machine, inputValue),
+        4: () => output(machine, op1Mode),
+        99: () => halt(machine),
     };
 
-    const currentInstruction = machine.memory[machine.ip] % 1000;
-
     return currentInstruction in instructions
-        ? instructions[currentInstruction]
+        ? instructions[currentInstruction]()
         : halt(machine);
 };
 
@@ -109,9 +119,9 @@ const interpret = ([...inputProgram], inputValue) => {
     return machine;
 };
 
-const main = (program) => {
-    machine = interpret(program, 1);
+const main = () => {
+    machine = interpret(input.instr, 1);
     console.log(machine.outputs);
 };
 
-main(input.instr);
+main();
