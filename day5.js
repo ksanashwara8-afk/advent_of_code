@@ -1,4 +1,4 @@
-const input = require("./inputs");
+const inp = require("./inputs");
 
 const isOperandValid = (length, address) => {
     if (address < 0 || address >= length) {
@@ -57,7 +57,7 @@ const mul = (machine, op1Mode, op2Mode) => {
     return { ...machine, ip: ip + 4 };
 };
 
-const input3 = (machine, inputValue) => {
+const input = (machine, inputValue) => {
     const { memory, ip } = machine;
     const op1 = memory[ip + 1];
 
@@ -79,6 +79,80 @@ const output = (machine, op1Mode) => {
     return { ...machine, ip: ip + 2 };
 };
 
+const jumpIfTrue = (machine, op1Mode, op2Mode) => {
+    const { memory, ip } = machine;
+    const [op1, op2] = memory.slice(ip + 1, ip + 3);
+
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2))
+    ) {
+        return halt(machine);
+    }
+    const first = findvalues(memory, op1Mode, op1);
+    const second = findvalues(memory, op2Mode, op2);
+
+    return first === 0
+        ? { ...machine, ip: ip + 3 }
+        : { ...machine, ip: second };
+};
+
+const jumpIfFalse = (machine, op1Mode, op2Mode) => {
+    const { memory, ip } = machine;
+    const [op1, op2] = memory.slice(ip + 1, ip + 3);
+
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2))
+    ) {
+        return halt(machine);
+    }
+    const first = findvalues(memory, op1Mode, op1);
+    const second = findvalues(memory, op2Mode, op2);
+
+    return first === 0
+        ? { ...machine, ip: second }
+        : { ...machine, ip: ip + 3 };
+};
+
+const lessThan = (machine, op1Mode, op2Mode) => {
+    const { memory, ip } = machine;
+    const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
+
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2)) ||
+        !isOperandValid(memory.length, result)
+    ) {
+        return halt(machine);
+    }
+    const first = findvalues(memory, op1Mode, op1);
+    const second = findvalues(memory, op2Mode, op2);
+
+    memory[result] = first < second ? 1 : 0;
+
+    return { ...machine, ip: ip + 4 };
+};
+
+const equals = (machine, op1Mode, op2Mode) => {
+    const { memory, ip } = machine;
+    const [op1, op2, result] = memory.slice(ip + 1, ip + 4);
+
+    if (
+        (op1Mode === 0 && !isOperandValid(memory.length, op1)) ||
+        (op2Mode === 0 && !isOperandValid(memory.length, op2)) ||
+        !isOperandValid(memory.length, result)
+    ) {
+        return halt(machine);
+    }
+    const first = findvalues(memory, op1Mode, op1);
+    const second = findvalues(memory, op2Mode, op2);
+
+    memory[result] = first === second ? 1 : 0;
+
+    return { ...machine, ip: ip + 4 };
+};
+
 const execute = (machine, inputValue) => {
     const currentInstruction = machine.memory[machine.ip] % 100;
 
@@ -91,8 +165,12 @@ const execute = (machine, inputValue) => {
     const instructions = {
         1: () => add(machine, op1Mode, op2Mode),
         2: () => mul(machine, op1Mode, op2Mode),
-        3: () => input3(machine, inputValue),
+        3: () => input(machine, inputValue),
         4: () => output(machine, op1Mode),
+        5: () => jumpIfTrue(machine, op1Mode, op2Mode),
+        6: () => jumpIfFalse(machine, op1Mode, op2Mode),
+        7: () => lessThan(machine, op1Mode, op2Mode),
+        8: () => equals(machine, op1Mode, op2Mode),
         99: () => halt(machine),
     };
 
@@ -120,7 +198,7 @@ const interpret = ([...inputProgram], inputValue) => {
 };
 
 const main = () => {
-    machine = interpret(input.instr, 1);
+    machine = interpret(inp.instr, 5);
     console.log(machine.outputs);
 };
 
