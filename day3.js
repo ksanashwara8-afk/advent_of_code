@@ -24,15 +24,30 @@ const findPaths = (wire) => {
             path.push([x, y, steps]);
         }
     }
+
     return path;
 };
 
 const findIntersection = (pathWire1, pathWire2) => {
+    const wireMap = new Map();
     const intersection = [];
+    // for (const [x, y, steps1] of pathWire1) {
+    //     for (const [a, b, steps2] of pathWire2) {
+    //         if (x === a && y === b) intersection.push([x, y, steps1, steps2]);
+    //     }
+    // }
 
-    for (const [x, y, steps1] of pathWire1) {
-        for (const [a, b, steps2] of pathWire2) {
-            if (x === a && y === b) intersection.push([x, y, steps1, steps2]);
+    for (const [x, y, steps] of pathWire1) {
+        wireMap.set(`${x},${y}`, steps);
+    }
+
+    for (const [a, b, steps2] of pathWire2) {
+        const key = `${a},${b}`;
+
+        if (wireMap.has(key)) {
+            const steps1 = wireMap.get(key);
+
+            intersection.push([a, b, steps1, steps2]);
         }
     }
     return intersection;
